@@ -25,6 +25,7 @@ public partial class App : Application
     private EventWaitHandle? eventoMostrar;
     private TaskbarIcon? bandeja;
     private MainWindow? ventana;
+    private IslaMusical? isla;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -74,6 +75,7 @@ public partial class App : Application
         servicios.AddSingleton<AtajosService>();
         servicios.AddSingleton<AtajoGlobalService>();
         servicios.AddSingleton<ActualizacionesService>();
+        servicios.AddSingleton<MusicaService>();
         Servicios = servicios.BuildServiceProvider();
 
         var fabrica = Servicios.GetRequiredService<IDbContextFactory<LocalDbContext>>();
@@ -90,6 +92,11 @@ public partial class App : Application
         Servicios.GetRequiredService<ConexionService>().Iniciar();
         Servicios.GetRequiredService<AvisosService>().Iniciar();
         Servicios.GetRequiredService<ActualizacionesService>().Iniciar();
+
+        // Isla musical: se muestra sola mientras suena Spotify (si está activada en Configuración).
+        var musica = Servicios.GetRequiredService<MusicaService>();
+        isla = new IslaMusical(musica);
+        musica.Iniciar();
 
         // Al arrancar con Windows queda oculta en la bandeja. Si la abrió un clic en un
         // aviso, AlActivarAviso decide qué mostrar.
@@ -132,6 +139,7 @@ public partial class App : Application
     {
         Saliendo = true;
         bandeja?.Dispose();
+        isla?.Close();
         ventana?.Close();
         Shutdown();
     }

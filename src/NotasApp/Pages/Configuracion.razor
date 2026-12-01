@@ -3,6 +3,7 @@
 @inject AvisosService Avisos
 @inject AtajoGlobalService AtajoGlobal
 @inject ActualizacionesService Actualizaciones
+@inject MusicaService Musica
 @implements IDisposable
 
 <div class="pagina">
@@ -24,6 +25,17 @@
             </div>
             <i class="ti ti-layout-bottombar" style="color:var(--text-3);font-size:18px"></i>
         </div>
+    </div>
+
+    <div class="grupo-titulo">Música</div>
+    <div class="grupo">
+        <label class="opcion">
+            <div class="opcion-texto">
+                <div>Isla musical</div>
+                <div class="sub">Mientras suena Spotify, muestra la canción arriba al centro de la pantalla, encima de todo. Pasa el mouse por encima para ver el progreso y los controles.</div>
+            </div>
+            <input type="checkbox" class="interruptor" checked="@Musica.Activa" @onchange="e => Musica.Activar(e.Value is true)" />
+        </label>
     </div>
 
     <div class="grupo-titulo">Teclado</div>

@@ -16,6 +16,8 @@ public class Configuracion
     public string? AtajoGlobal { get; set; }
     /// <summary>Ya se mostró la pantalla de bienvenida del primer arranque.</summary>
     public bool BienvenidaMostrada { get; set; }
+    /// <summary>Mostrar la isla musical (arriba al centro) mientras suena Spotify.</summary>
+    public bool IslaMusical { get; set; } = true;
 }
 
 /// <summary>Configuración local del equipo, guardada en %LOCALAPPDATA%\NotasApp\config.json.</summary>
