@@ -1,6 +1,6 @@
 @* Diálogo modal con fondo desenfocado. Se cierra con Esc o clic fuera. *@
 <div class="modal-fondo" @onclick="AlCerrar">
-    <div class="modal" role="dialog" aria-modal="true" aria-label="@Titulo"
+    <div class="modal @Clase" role="dialog" aria-modal="true" aria-label="@Titulo"
          @onclick:stopPropagation @onkeydown="Tecla">
         <div class="modal-titulo">@Titulo</div>
         @ChildContent
@@ -9,6 +9,8 @@
 
 @code {
     [Parameter] public string Titulo { get; set; } = "";
+    /// <summary>Clase CSS adicional para variantes de tamaño (p. ej. modales más anchos).</summary>
+    [Parameter] public string? Clase { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public EventCallback AlCerrar { get; set; }
 

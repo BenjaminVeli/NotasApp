@@ -86,7 +86,7 @@
                             @if (it.Completado) { <i class="ti ti-check"></i> }
                         </span>
                         <div class="cuerpo" @onclick="() => Editar(it.Id)">
-                            <div class="tt">@it.Titulo</div>
+                            <div class="tt" @onclick="() => Ver(it.Id)" @onclick:stopPropagation="true">@it.Titulo</div>
                             @if (!string.IsNullOrWhiteSpace(it.Contenido)) { <div class="sub">@it.Contenido</div> }
                         </div>
                         @if (confirmando == it.Id)
@@ -122,6 +122,39 @@
         <EstadoVacio Icono="@(EsReunion ? "ti-calendar-event" : "ti-note")" Texto="@TextoVacio"
                      Detalle="@(filtro.Activo ? "Prueba con otros filtros o crea una con el botón Nueva." : "Crea una con el botón Nueva.")" />
     }
+
+    @if (viendo is { } idVista && BuscarItem(idVista) is { } vista)
+    {
+        <Modal Titulo="@(editandoEnVista ? (vista.Tipo == TipoItem.Reunion ? "Editar reunión" : "Editar nota") : vista.Titulo)"
+               Clase="modal-nota" AlCerrar="() => viendo = null">
+            @if (editandoEnVista)
+            {
+                @if (vista.Tipo == TipoItem.Reunion)
+                {
+                    <EditorReunion Reunion="vista" AlGuardar="d => GuardarYCerrarVista(GuardarReunion(d, idVista))" AlCancelar="() => editandoEnVista = false" />
+                }
+                else
+                {
+                    <EditorNota Nota="vista" AlGuardar="d => GuardarYCerrarVista(GuardarNota(d, idVista))" AlCancelar="() => editandoEnVista = false" />
+                }
+            }
+            else
+            {
+                @if (string.IsNullOrWhiteSpace(vista.Contenido))
+                {
+                    <div class="markdown-vista vacio">Sin contenido.</div>
+                }
+                else
+                {
+                    <div class="markdown-vista">@((MarkupString)MarkdownTexto.ARenderizar(vista.Contenido))</div>
+                }
+                <div class="editor-pie">
+                    <button class="btn-secundario" @onclick="() => viendo = null">Cerrar</button>
+                    <button class="btn-primario" @onclick="() => editandoEnVista = true">Editar</button>
+                </div>
+            }
+        </Modal>
+    }
 </div>
 
 @code {
@@ -141,7 +174,8 @@
     private List<Item> notas = [], reuniones = [];
     private FiltroItems filtro = new();
     private bool cargado, creando, calendarioAbierto;
-    private Guid? editando, confirmando, resaltado;
+    private Guid? editando, confirmando, resaltado, viendo;
+    private bool editandoEnVista;
     /// <summary>Elemento elegido con el teclado (↑ ↓) o el último en que se hizo clic.</summary>
     private Guid? seleccionado;
     private (Guid?, long) ultimoResaltar;
@@ -263,7 +297,8 @@
                 else confirmando = elegido.Id;
                 break;
             case Atajo.Escape:
-                if (confirmando is not null) confirmando = null;
+                if (viendo is not null) viendo = null;
+                else if (confirmando is not null) confirmando = null;
                 else if (editando is not null) editando = null;
                 else if (creando) creando = false;
                 else seleccionado = null;
@@ -347,6 +382,23 @@
         editando = seleccionado = id;
         confirmando = null;
         creando = false;
+    }
+
+    /// <summary>Abre la nota (o reunión) en una ventana con el contenido completo, sin editar.</summary>
+    private void Ver(Guid id)
+    {
+        viendo = seleccionado = id;
+        editandoEnVista = false;
+        confirmando = null;
+    }
+
+    private Item? BuscarItem(Guid id) => notas.Concat(reuniones).FirstOrDefault(i => i.Id == id);
+
+    /// <summary>Guarda desde la ventana de vista/edición y la cierra al terminar.</summary>
+    private async Task GuardarYCerrarVista(Task guardar)
+    {
+        await guardar;
+        viendo = null;
     }
 
     private async Task GuardarNota(EditorNota.Datos d) => await GuardarNota(d, null);

@@ -2,7 +2,7 @@
     <SelectorHora @bind-Hora="hora" />
     <div class="editor">
         <input class="campo" placeholder="Título de la reunión" @bind="titulo" @bind:event="oninput" @ref="campoTitulo" />
-        <textarea class="campo" rows="2" placeholder="Nota: qué llevar, de qué hablar…" @bind="contenido" @bind:event="oninput"></textarea>
+        <textarea class="campo" rows="2" placeholder="Nota: qué llevar, de qué hablar… Admite markdown: - viñetas, 1. numeradas, **negrita**" @bind="contenido" @bind:event="oninput"></textarea>
         <FilaFecha @bind-Fecha="fecha" />
     </div>
     <div class="editor-pie">
