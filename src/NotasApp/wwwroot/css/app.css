@@ -634,7 +634,70 @@ label.opcion { cursor: pointer; }
 .modal-titulo { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
 
 .modal-nota { width: min(640px, calc(100vw - 32px)); max-height: min(560px, calc(100vh - 64px)); display: flex; flex-direction: column; }
-.modal-nota textarea.campo { min-height: 260px; }
+.modal-nota .md-texto, .modal-nota .md-previa { min-height: 260px; }
+
+/* ---------- Campo con markdown (barra de formato + vista previa) ---------- */
+.campo-md {
+    display: flex;
+    flex-direction: column;
+    background: #000;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    transition: border-color .15s;
+}
+.campo-md:focus-within { border-color: var(--accent); }
+.md-barra {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--border-soft);
+}
+.md-pestanas { display: flex; gap: 2px; }
+.md-pestana {
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    color: var(--text-2);
+    transition: background .15s, color .15s;
+}
+.md-pestana:hover { color: var(--text); }
+.md-pestana.on { background: var(--card-hover); color: var(--text); }
+.md-formato { display: flex; align-items: center; gap: 1px; margin-left: auto; }
+.md-boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text-2);
+    transition: background .15s, color .15s;
+}
+.md-boton:hover { background: var(--card-hover); color: var(--text); }
+.md-sep { width: 1px; height: 14px; margin: 0 4px; background: var(--border); }
+.md-texto {
+    width: 100%;
+    background: transparent;
+    border: none;
+    padding: 7px 10px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+    resize: vertical;
+    user-select: text;
+}
+.md-texto::placeholder { color: var(--text-3); }
+.md-texto:focus { outline: none; }
+.markdown-vista.md-previa {
+    flex: none;
+    margin: 0;
+    padding: 7px 10px;
+    min-height: 56px;
+    max-height: 320px;
+}
+.modal-nota .markdown-vista.md-previa { max-height: none; flex: 1; }
 
 .markdown-vista {
     overflow-y: auto;

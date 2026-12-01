@@ -1,0 +1,110 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* Campo de texto con markdown: barra de formato, vista previa y listas que se continúan solas. *@
+<div class="campo-md">
+    <div class="md-barra">
+        <div class="md-pestanas" role="tablist">
+            <button type="button" role="tab" class="md-pestana @(previa ? "" : "on")" aria-selected="@(!previa)"
+                    @onclick="() => MostrarPrevia(false)">Escribir</button>
+            <button type="button" role="tab" class="md-pestana @(previa ? "on" : "")" aria-selected="@previa"
+                    @onclick="() => MostrarPrevia(true)">Vista previa</button>
+        </div>
+        @if (!previa)
+        {
+            <div class="md-formato" role="toolbar" aria-label="Formato">
+                @foreach (var (tipo, icono, nombre) in Botones)
+                {
+                    @if (tipo == "|")
+                    {
+                        <span class="md-sep"></span>
+                    }
+                    else
+                    {
+                        <button type="button" class="md-boton" title="@nombre" aria-label="@nombre"
+                                @onmousedown:preventDefault @onclick="() => Formato(tipo)">
+                            <i class="ti @icono"></i>
+                        </button>
+                    }
+                }
+            </div>
+        }
+    </div>
+    <textarea class="md-texto" rows="@Filas" placeholder="@Placeholder" hidden="@previa" @ref="area"
+              @bind:get="Valor" @bind:set="Cambiar" @bind:event="oninput"></textarea>
+    @if (previa)
+    {
+        @if (string.IsNullOrWhiteSpace(Valor))
+        {
+            <div class="markdown-vista md-previa vacio">Nada que previsualizar.</div>
+        }
+        else
+        {
+            <div class="markdown-vista md-previa">@((MarkupString)MarkdownTexto.ARenderizar(Valor))</div>
+        }
+    }
+</div>
+
+@code {
+    private static readonly (string Tipo, string Icono, string Nombre)[] Botones =
+    [
+        ("negrita", "ti-bold", "Negrita (Ctrl+B)"),
+        ("italica", "ti-italic", "Itálica (Ctrl+I)"),
+        ("titulo", "ti-heading", "Título"),
+        ("|", "", ""),
+        ("vinetas", "ti-list", "Viñetas"),
+        ("numerada", "ti-list-numbers", "Lista numerada"),
+        ("cita", "ti-quote", "Cita"),
+        ("codigo", "ti-code", "Código"),
+    ];
+
+    [Parameter] public string Valor { get; set; } = "";
+    [Parameter] public EventCallback<string> ValorChanged { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public int Filas { get; set; } = 3;
+
+    private ElementReference area;
+    private IJSObjectReference? ayudas;
+    private bool previa, enfocar;
+
+    protected override async Task OnAfterRenderAsync(bool primera)
+    {
+        if (primera) ayudas = await JS.InvokeAsync<IJSObjectReference>("notas.campoMarkdown", area);
+        if (enfocar && ayudas is not null)
+        {
+            enfocar = false;
+            await ayudas.InvokeVoidAsync("enfocar");
+        }
+    }
+
+    private Task Cambiar(string valor)
+    {
+        Valor = valor;
+        return ValorChanged.InvokeAsync(valor);
+    }
+
+    private void MostrarPrevia(bool mostrar)
+    {
+        if (previa == mostrar) return;
+        previa = mostrar;
+        enfocar = !mostrar;
+    }
+
+    private async Task Formato(string tipo)
+    {
+        if (ayudas is not null) await ayudas.InvokeVoidAsync("formato", tipo);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (ayudas is not null)
+            {
+                await ayudas.InvokeVoidAsync("destroy");
+                await ayudas.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+    }
+}

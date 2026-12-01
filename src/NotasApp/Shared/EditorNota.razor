@@ -1,6 +1,6 @@
 <div class="editor" @onkeydown="Tecla">
     <input class="campo" placeholder="Título" @bind="titulo" @bind:event="oninput" @ref="campoTitulo" />
-    <textarea class="campo" rows="3" placeholder="Escribe la nota… Admite markdown: - viñetas, 1. numeradas, **negrita**, _itálica_" @bind="contenido" @bind:event="oninput"></textarea>
+    <CampoMarkdown @bind-Valor="contenido" Filas="3" Placeholder="Escribe la nota… (admite markdown)" />
     <FilaFecha @bind-Fecha="fecha" />
     <div class="editor-pie">
         <span class="pista">@Fechas.Larga(fecha) — Ctrl+Enter para guardar · Esc para cancelar</span>
