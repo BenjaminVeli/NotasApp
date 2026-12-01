@@ -133,32 +133,55 @@ window.notas = {
         };
     },
 
+    /** Pone el tema de la página ("claro" u oscuro) y el de los editores Monaco abiertos. */
+    aplicarTema(claro) {
+        document.documentElement.dataset.tema = claro ? 'claro' : 'oscuro';
+        if (window.monaco?.editor && window.notas.temaDefinido) monaco.editor.setTheme(window.notas.temaMonaco());
+    },
+
+    temaMonaco() {
+        return document.documentElement.dataset.tema === 'claro' ? 'notas-claro' : 'notas-oscuro';
+    },
+
+    definirTemasMonaco() {
+        if (window.notas.temaDefinido) return;
+        monaco.editor.defineTheme('notas-oscuro', {
+            base: 'vs-dark',
+            inherit: true,
+            rules: [
+                { token: 'keyword', foreground: '569cd6' },
+                { token: 'string', foreground: 'ce9178' },
+                { token: 'string.sql', foreground: 'ce9178' }, // vs-dark la pinta de rojo puro
+                { token: 'number', foreground: 'b5cea8' },
+                { token: 'comment', foreground: '6a9955' },
+            ],
+            colors: {
+                'editor.background': '#1e1e1e',
+                'editorLineNumber.foreground': '#5a5a5a',
+                'editorLineNumber.activeForeground': '#c6c6c6',
+            },
+        });
+        monaco.editor.defineTheme('notas-claro', {
+            base: 'vs',
+            inherit: true,
+            rules: [],
+            colors: {
+                'editor.background': '#ffffff',
+                'editorLineNumber.foreground': '#aaaaaa',
+                'editorLineNumber.activeForeground': '#444444',
+            },
+        });
+        window.notas.temaDefinido = true;
+    },
+
     /**
      * Prepara un editor Monaco: tema con los colores del mockup y atajos Ctrl+S / Ctrl+Shift+C.
      * Se usa addAction (atado a este editor) y no addCommand, que en Monaco es global y
      * seguiría llamando a un editor ya destruido cuando se vuelve a crear.
      */
     prepararEditor(editorId, dotnet) {
-        if (!window.notas.temaDefinido) {
-            monaco.editor.defineTheme('notas-oscuro', {
-                base: 'vs-dark',
-                inherit: true,
-                rules: [
-                    { token: 'keyword', foreground: '569cd6' },
-                    { token: 'string', foreground: 'ce9178' },
-                    { token: 'string.sql', foreground: 'ce9178' }, // vs-dark la pinta de rojo puro
-                    { token: 'number', foreground: 'b5cea8' },
-                    { token: 'comment', foreground: '6a9955' },
-                ],
-                colors: {
-                    'editor.background': '#1e1e1e',
-                    'editorLineNumber.foreground': '#5a5a5a',
-                    'editorLineNumber.activeForeground': '#c6c6c6',
-                },
-            });
-            window.notas.temaDefinido = true;
-        }
-        monaco.editor.setTheme('notas-oscuro');
+        window.notas.definirTemasMonaco();
+        monaco.editor.setTheme(window.notas.temaMonaco());
 
         const editor = window.blazorMonaco.editor.getEditor(editorId);
         const { KeyMod, KeyCode } = monaco;

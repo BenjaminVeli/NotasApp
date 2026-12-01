@@ -4,6 +4,7 @@
 @inject AtajoGlobalService AtajoGlobal
 @inject ActualizacionesService Actualizaciones
 @inject MusicaService Musica
+@inject IJSRuntime JS
 @implements IDisposable
 
 <div class="pagina">
@@ -27,6 +28,33 @@
         </div>
     </div>
 
+    <div class="grupo-titulo">Apariencia</div>
+    <div class="grupo">
+        <div class="opcion">
+            <div class="opcion-texto">
+                <div>Tema</div>
+                <div class="sub">«Sistema» sigue el modo claro u oscuro de Windows.</div>
+            </div>
+            <div class="segmento">
+                @foreach (var (valor, texto) in Temas)
+                {
+                    <button class="@(TemaActual == valor ? "on" : "")" @onclick="() => CambiarTema(valor)">@texto</button>
+                }
+            </div>
+        </div>
+        <div class="opcion">
+            <div class="opcion-texto">
+                <div>Tamaño de la interfaz</div>
+                <div class="sub">Agranda o achica textos y controles de toda la app.</div>
+            </div>
+            <div class="segmento">
+                <button title="Más chico" disabled="@(Escala <= Apariencia.EscalaMinima)" @onclick="() => CambiarEscala(Escala - Apariencia.EscalaPaso)"><i class="ti ti-minus"></i></button>
+                <button title="Volver a 100%" @onclick="() => CambiarEscala(100)">@Escala%</button>
+                <button title="Más grande" disabled="@(Escala >= Apariencia.EscalaMaxima)" @onclick="() => CambiarEscala(Escala + Apariencia.EscalaPaso)"><i class="ti ti-plus"></i></button>
+            </div>
+        </div>
+    </div>
+
     <div class="grupo-titulo">Música</div>
     <div class="grupo">
         <label class="opcion">
@@ -35,6 +63,13 @@
                 <div class="sub">Mientras suena Spotify, muestra la canción arriba al centro de la pantalla, encima de todo. Pasa el mouse por encima para ver el progreso y los controles.</div>
             </div>
             <input type="checkbox" class="interruptor" checked="@Musica.Activa" @onchange="e => Musica.Activar(e.Value is true)" />
+        </label>
+        <label class="opcion">
+            <div class="opcion-texto">
+                <div>Incluir YouTube y el navegador</div>
+                <div class="sub">También muestra lo que suena en Chrome, Edge, Firefox, Brave, Opera o Vivaldi. Windows no distingue el sitio, así que aparecerá cualquier video o audio del navegador, no solo YouTube.</div>
+            </div>
+            <input type="checkbox" class="interruptor" checked="@Config.Actual.IslaNavegadores" @onchange="e => Musica.ActivarNavegadores(e.Value is true)" />
         </label>
     </div>
 
@@ -119,6 +154,27 @@
 
 @code {
     private static readonly int[] Minutos = [5, 10, 15, 30];
+    private static readonly (string, string)[] Temas = [("oscuro", "Oscuro"), ("claro", "Claro"), ("sistema", "Sistema")];
+    private string TemaActual => Config.Actual.Tema ?? "oscuro";
+    private int Escala => Apariencia.Escala(Config.Actual);
+
+    private async Task CambiarTema(string tema)
+    {
+        Config.Guardar(c => c.Tema = tema);
+        await AplicarApariencia();
+    }
+
+    private async Task CambiarEscala(int porcentaje)
+    {
+        Config.Guardar(c => c.EscalaFuente = Math.Clamp(porcentaje, Apariencia.EscalaMinima, Apariencia.EscalaMaxima));
+        await AplicarApariencia();
+    }
+
+    private async Task AplicarApariencia()
+    {
+        await JS.InvokeVoidAsync("notas.aplicarTema", Apariencia.EsClaro(Config.Actual));
+        ((App)System.Windows.Application.Current).AplicarApariencia();
+    }
     private bool iniciarConWindows, probado, capturando, enfocarCaptura;
     private string? mensajeAtajo;
     private ElementReference campoCaptura;

@@ -14,7 +14,7 @@ using NotasApp.Services;
 namespace NotasApp;
 
 /// <summary>
-/// "Isla dinámica" de Spotify: una píldora negra arriba al centro de la pantalla, siempre encima,
+/// "Isla dinámica" de Spotify y YouTube: una píldora negra arriba al centro de la pantalla, siempre encima,
 /// que se agranda al pasar el mouse para mostrar progreso y controles. No roba el foco, no aparece
 /// en la barra de tareas ni en Alt+Tab, y se esconde con apps en pantalla completa.
 /// </summary>

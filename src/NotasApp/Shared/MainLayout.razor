@@ -140,6 +140,7 @@
         {
             // Ruta pedida antes de que existiera la ventana (p. ej. clic en un aviso con la app oculta).
             if (Navegacion.TomarPendiente() is { } ruta) Navegar(ruta);
+            await JS.InvokeVoidAsync("notas.aplicarTema", Apariencia.EsClaro(Config.Actual));
             referencia = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("notas.atajosGlobales", referencia, MapaAtajos);
         }

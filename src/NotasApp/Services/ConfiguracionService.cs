@@ -16,8 +16,14 @@ public class Configuracion
     public string? AtajoGlobal { get; set; }
     /// <summary>Ya se mostró la pantalla de bienvenida del primer arranque.</summary>
     public bool BienvenidaMostrada { get; set; }
-    /// <summary>Mostrar la isla musical (arriba al centro) mientras suena Spotify.</summary>
+    /// <summary>Mostrar la isla musical (arriba al centro) mientras suena Spotify o un video del navegador.</summary>
     public bool IslaMusical { get; set; } = true;
+    /// <summary>Que la isla también muestre lo que suena en el navegador (YouTube y similares).</summary>
+    public bool IslaNavegadores { get; set; } = true;
+    /// <summary>"oscuro", "claro" o "sistema" (sigue el tema de Windows). Null = oscuro.</summary>
+    public string? Tema { get; set; }
+    /// <summary>Tamaño de la interfaz en porcentaje (80–150). 100 = normal.</summary>
+    public int EscalaFuente { get; set; } = 100;
 }
 
 /// <summary>Configuración local del equipo, guardada en %LOCALAPPDATA%\NotasApp\config.json.</summary>

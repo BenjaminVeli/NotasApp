@@ -93,7 +93,7 @@ public partial class App : Application
         Servicios.GetRequiredService<AvisosService>().Iniciar();
         Servicios.GetRequiredService<ActualizacionesService>().Iniciar();
 
-        // Isla musical: se muestra sola mientras suena Spotify (si está activada en Configuración).
+        // Isla musical: se muestra sola mientras suena Spotify o un video del navegador (si está activada en Configuración).
         var musica = Servicios.GetRequiredService<MusicaService>();
         isla = new IslaMusical(musica);
         musica.Iniciar();
@@ -105,6 +105,8 @@ public partial class App : Application
     }
 
     /// <summary>Muestra (o crea) la ventana principal y opcionalmente navega a una ruta.</summary>
+    public void AplicarApariencia() => ventana?.AplicarApariencia();
+
     public void MostrarVentana(string? ruta = null)
     {
         ventana ??= new MainWindow();

@@ -5,7 +5,7 @@ using Gestor = Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMa
 
 namespace NotasApp.Services;
 
-/// <summary>Lo que está sonando en Spotify. Posición y duración vienen de Windows; la posición se interpola.</summary>
+/// <summary>Lo que está sonando en Spotify o en el navegador (YouTube). Posición y duración vienen de Windows; la posición se interpola.</summary>
 public sealed record Cancion(
     string Titulo,
     string Artista,
@@ -29,9 +29,11 @@ public sealed record Cancion(
 }
 
 /// <summary>
-/// Sigue la sesión de Spotify en los controles multimedia de Windows (los mismos del panel de
-/// volumen): título, artista, portada, progreso, y permite pausar o cambiar de canción.
-/// Funciona con Spotify de escritorio y el de Microsoft Store.
+/// Sigue la sesión de Spotify o del navegador (YouTube) en los controles multimedia de Windows (los
+/// mismos del panel de volumen): título, artista, portada, progreso, y permite pausar o cambiar.
+/// Funciona con Spotify de escritorio y el de Microsoft Store, y con Chrome, Edge, Firefox, Brave,
+/// Opera y Vivaldi. Windows no informa en qué sitio está el navegador, así que cualquier video o
+/// audio que el navegador publique en los controles multimedia aparece, no solo YouTube.
 /// </summary>
 public sealed class MusicaService(ConfiguracionService config) : IDisposable
 {
@@ -39,7 +41,7 @@ public sealed class MusicaService(ConfiguracionService config) : IDisposable
     private Sesion? sesion;
     private readonly SemaphoreSlim leyendo = new(1, 1);
 
-    /// <summary>Null si Spotify no está abierto o no tiene nada cargado.</summary>
+    /// <summary>Null si no hay Spotify ni navegador con algo cargado.</summary>
     public Cancion? Actual { get; private set; }
 
     /// <summary>La isla musical está activada en Configuración.</summary>
@@ -54,6 +56,9 @@ public sealed class MusicaService(ConfiguracionService config) : IDisposable
         {
             gestor = await Gestor.RequestAsync();
             gestor.SessionsChanged += (_, _) => BuscarSesion();
+            // La sesión «actual» de Windows es la que sonó más recientemente: así la isla pasa sola de
+            // Spotify a YouTube (y al revés) según lo último que reproduzcas.
+            gestor.CurrentSessionChanged += (_, _) => BuscarSesion();
             BuscarSesion();
         }
         catch (Exception)
@@ -65,6 +70,13 @@ public sealed class MusicaService(ConfiguracionService config) : IDisposable
     public void Activar(bool activa)
     {
         config.Guardar(c => c.IslaMusical = activa);
+        Cambio?.Invoke();
+    }
+
+    public void ActivarNavegadores(bool activa)
+    {
+        config.Guardar(c => c.IslaNavegadores = activa);
+        BuscarSesion();
         Cambio?.Invoke();
     }
 
@@ -92,12 +104,31 @@ public sealed class MusicaService(ConfiguracionService config) : IDisposable
             Publicar(c with { Posicion = posicion, PosicionTomada = DateTimeOffset.Now });
     }
 
-    private static bool EsSpotify(Sesion s) =>
-        s.SourceAppUserModelId?.Contains("spotify", StringComparison.OrdinalIgnoreCase) == true;
+    private static readonly string[] Navegadores = ["chrome", "msedge", "edge", "firefox", "brave", "opera", "vivaldi"];
+
+    private static bool Contiene(Sesion s, params string[] trozos) =>
+        s.SourceAppUserModelId is { } id && trozos.Any(t => id.Contains(t, StringComparison.OrdinalIgnoreCase));
+
+    private bool EsFuente(Sesion s) =>
+        Contiene(s, "spotify") || (config.Actual.IslaNavegadores && Contiene(s, Navegadores));
+
+    /// <summary>La sesión actual de Windows si sirve; si no, una que esté sonando; si no, la primera.</summary>
+    private Sesion? ElegirSesion()
+    {
+        if (gestor is null) return null;
+        var candidatas = gestor.GetSessions().Where(EsFuente).ToList();
+        if (candidatas.Count == 0) return null;
+        var actual = gestor.GetCurrentSession();
+        if (actual is not null && candidatas.Any(c => c.SourceAppUserModelId == actual.SourceAppUserModelId))
+            return candidatas.First(c => c.SourceAppUserModelId == actual.SourceAppUserModelId);
+        return candidatas.FirstOrDefault(c =>
+                   c.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+               ?? candidatas[0];
+    }
 
     private void BuscarSesion()
     {
-        var nueva = gestor?.GetSessions().FirstOrDefault(EsSpotify);
+        var nueva = ElegirSesion();
         if (ReferenceEquals(nueva, sesion)) return;
 
         if (sesion is not null)
@@ -156,7 +187,7 @@ public sealed class MusicaService(ConfiguracionService config) : IDisposable
         }
         catch (Exception)
         {
-            // Spotify se cerró a mitad de la lectura: se espera al próximo evento.
+            // La aplicación se cerró a mitad de la lectura: se espera al próximo evento.
         }
         finally
         {
