@@ -1,6 +1,7 @@
 <Window x:Class="NotasApp.IslaMusical"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:NotasApp"
         Title="Isla musical" Width="390" Height="175"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
@@ -112,10 +113,11 @@
                         <Image x:Name="PortadaGrande" Stretch="UniformToFill" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="Titulo" Foreground="White" FontSize="14" FontWeight="SemiBold"
-                                   TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="Artista" Foreground="#99FFFFFF" FontSize="12.5" Margin="0,2,0,0"
-                                   TextTrimming="CharacterEllipsis" />
+                        <!-- Si no caben, se desplazan en bucle como en Spotify. -->
+                        <local:Marquesina x:Name="Titulo" TextElement.Foreground="White" TextElement.FontSize="14"
+                                          TextElement.FontWeight="SemiBold" />
+                        <local:Marquesina x:Name="Artista" TextElement.Foreground="#99FFFFFF" TextElement.FontSize="12.5"
+                                          Margin="0,2,0,0" />
                     </StackPanel>
                     <StackPanel x:Name="EcualizadorGrande" Grid.Column="2" Orientation="Horizontal"
                                 VerticalAlignment="Center" />

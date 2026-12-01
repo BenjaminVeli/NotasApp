@@ -74,8 +74,8 @@ public partial class IslaMusical : Window
         }
 
         TituloChico.Text = c!.Titulo;
-        Titulo.Text = c.Titulo;
-        Artista.Text = c.Artista;
+        Titulo.Texto = c.Titulo;
+        Artista.Texto = c.Artista;
         if (!ReferenceEquals(c.Portada, portadaMostrada))
         {
             portadaMostrada = c.Portada;
@@ -116,6 +116,12 @@ public partial class IslaMusical : Window
     private void AlEntrar(object sender, System.Windows.Input.MouseEventArgs e)
     {
         contraer.Stop();
+        // Al abrir, los textos largos arrancan desde el inicio con su pausa.
+        if (objetivo == 0)
+        {
+            Titulo.Reiniciar();
+            Artista.Reiniciar();
+        }
         Expandir(true);
     }
 
