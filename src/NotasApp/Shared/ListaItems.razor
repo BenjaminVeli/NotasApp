@@ -1,7 +1,8 @@
-@* Lista de notas o reuniones con filtros combinables (fecha, rango, tipo y estado). *@
+﻿@* Lista de notas o reuniones con filtros combinables (fecha, rango, tipo y estado). *@
 @implements IAsyncDisposable
 @inject ItemService Items
 @inject AtajosService Atajos
+@inject VentanasNotaService Ventanas
 @inject IJSRuntime JS
 
 <div class="pagina">
@@ -100,6 +101,9 @@
                                     title="@(it.Favorito ? "Quitar de favoritos" : "Marcar como favorito") (Ctrl+D)" @onclick="() => AlternarFavorito(it)">
                                 <i class="ti ti-star"></i>
                             </button>
+                            <button class="icono acciones" title="Abrir en ventana flotante (Ctrl+Shift+Enter)" @onclick="() => AbrirVentana(it.Id)">
+                                <i class="ti ti-app-window"></i>
+                            </button>
                             <button class="icono acciones" title="Eliminar (Supr)" @onclick="() => confirmando = it.Id"><i class="ti ti-trash"></i></button>
                         }
                         @if (esReunion)
@@ -150,6 +154,8 @@
                 }
                 <div class="editor-pie">
                     <button class="btn-secundario" @onclick="() => viendo = null">Cerrar</button>
+                    <button class="btn-secundario" title="Abre solo el texto en una ventana pequeña, como el Bloc de notas"
+                            @onclick="() => AbrirVentana(idVista, cerrarVista: true)"><i class="ti ti-app-window"></i> Ventana flotante</button>
                     <button class="btn-primario" @onclick="() => editandoEnVista = true">Editar</button>
                 </div>
             }
@@ -250,6 +256,7 @@
             FiltrosGuardados[Tipo] = guardado = PorDefecto();
         filtro = guardado;
         Atajos.Comando += AlAtajo;
+        Items.ContenidoEditadoFuera += AlEditarFuera;
         await Recargar();
         cargado = true;
     }
@@ -287,6 +294,9 @@
                 break;
             case Atajo.Completar when elegido is not null:
                 await Alternar(elegido);
+                break;
+            case Atajo.Flotante when elegido is not null:
+                await AbrirVentana(elegido.Id);
                 break;
             case Atajo.Favorito when elegido is not null:
                 await AlternarFavorito(elegido);
@@ -383,6 +393,22 @@
         confirmando = null;
         creando = false;
     }
+
+    /// <summary>Abre el elemento en su ventana flotante (estilo Bloc de notas).</summary>
+    private async Task AbrirVentana(Guid id, bool cerrarVista = false)
+    {
+        seleccionado = id;
+        if (cerrarVista) viendo = null;
+        await Ventanas.AbrirAsync(id);
+    }
+
+    /// <summary>Lo escrito en una ventana flotante se refleja en la lista sin recargarla.</summary>
+    private void AlEditarFuera(Guid id, string contenido) => _ = InvokeAsync(() =>
+    {
+        if (BuscarItem(id) is not { } it || it.Contenido == contenido) return;
+        it.Contenido = contenido;
+        StateHasChanged();
+    });
 
     /// <summary>Abre la nota (o reunión) en una ventana con el contenido completo, sin editar.</summary>
     private void Ver(Guid id)
@@ -496,6 +522,7 @@
     public async ValueTask DisposeAsync()
     {
         Atajos.Comando -= AlAtajo;
+        Items.ContenidoEditadoFuera -= AlEditarFuera;
         try { if (sortable is not null) await sortable.InvokeVoidAsync("destroy"); }
         catch (JSDisconnectedException) { }
         referencia?.Dispose();

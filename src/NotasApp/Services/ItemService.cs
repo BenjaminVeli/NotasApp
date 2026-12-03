@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using NotasApp.Data;
 
 namespace NotasApp.Services;
@@ -8,6 +8,9 @@ public class ItemService(IDbContextFactory<LocalDbContext> fabrica)
 {
     /// <summary>Se dispara tras cualquier cambio (para refrescar contadores del sidebar).</summary>
     public event Action? Cambio;
+
+    /// <summary>El contenido de un elemento se editó desde una ventana flotante (id, contenido nuevo).</summary>
+    public event Action<Guid, string>? ContenidoEditadoFuera;
 
     public async Task<List<Item>> ListarAsync(string tipo)
     {
@@ -50,6 +53,19 @@ public class ItemService(IDbContextFactory<LocalDbContext> fabrica)
 
     public Task ActualizarNotaAsync(Guid id, string titulo, string contenido, DateOnly fecha) =>
         ModificarAsync(id, i => { i.Titulo = titulo; i.Contenido = contenido; i.Fecha = fecha; });
+
+    public async Task<Item?> ObtenerAsync(Guid id)
+    {
+        await using var db = await fabrica.CreateDbContextAsync();
+        return await db.Items.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id && !i.Eliminado);
+    }
+
+    /// <summary>Autoguardado de la ventana flotante: solo cambia el contenido.</summary>
+    public async Task ActualizarContenidoAsync(Guid id, string contenido)
+    {
+        await ModificarAsync(id, i => i.Contenido = contenido);
+        ContenidoEditadoFuera?.Invoke(id, contenido);
+    }
 
     /// <summary>Actualiza una reunión. Si cambia el día o la hora, se recoloca por hora.</summary>
     public async Task<Item?> ActualizarReunionAsync(Guid id, string titulo, string contenido, DateOnly fecha, TimeOnly hora)

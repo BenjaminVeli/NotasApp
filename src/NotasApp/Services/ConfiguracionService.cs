@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using NotasApp.Data;
 
@@ -24,6 +24,19 @@ public class Configuracion
     public string? Tema { get; set; }
     /// <summary>Tamaño de la interfaz en porcentaje (80–150). 100 = normal.</summary>
     public int EscalaFuente { get; set; } = 100;
+    /// <summary>Tamaño de letra de las ventanas flotantes de notas.</summary>
+    public double FuenteVentanaNota { get; set; } = 14;
+    /// <summary>Posición, tamaño y "siempre visible" de cada ventana flotante, por id de nota.</summary>
+    public Dictionary<Guid, VentanaNotaGuardada> VentanasNota { get; set; } = [];
+}
+
+public class VentanaNotaGuardada
+{
+    public double Izquierda { get; set; }
+    public double Arriba { get; set; }
+    public double Ancho { get; set; }
+    public double Alto { get; set; }
+    public bool SiempreVisible { get; set; }
 }
 
 /// <summary>Configuración local del equipo, guardada en %LOCALAPPDATA%\NotasApp\config.json.</summary>

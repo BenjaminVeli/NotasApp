@@ -26,6 +26,7 @@ public partial class App : Application
     private TaskbarIcon? bandeja;
     private MainWindow? ventana;
     private IslaMusical? isla;
+    private readonly Dictionary<Guid, VentanaNota> ventanasNota = [];
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -76,6 +77,7 @@ public partial class App : Application
         servicios.AddSingleton<AtajoGlobalService>();
         servicios.AddSingleton<ActualizacionesService>();
         servicios.AddSingleton<MusicaService>();
+        servicios.AddSingleton<VentanasNotaService>();
         Servicios = servicios.BuildServiceProvider();
 
         var fabrica = Servicios.GetRequiredService<IDbContextFactory<LocalDbContext>>();
@@ -105,7 +107,33 @@ public partial class App : Application
     }
 
     /// <summary>Muestra (o crea) la ventana principal y opcionalmente navega a una ruta.</summary>
-    public void AplicarApariencia() => ventana?.AplicarApariencia();
+    public void AplicarApariencia()
+    {
+        ventana?.AplicarApariencia();
+        foreach (var v in ventanasNota.Values) v.AplicarColores();
+    }
+
+    /// <summary>Abre la nota en su ventana flotante (o trae al frente la que ya está abierta).</summary>
+    public async Task AbrirVentanaNota(Guid id)
+    {
+        if (!ventanasNota.TryGetValue(id, out var v))
+        {
+            var item = await Servicios.GetRequiredService<ItemService>().ObtenerAsync(id);
+            if (item is null) return;
+            if (ventanasNota.TryGetValue(id, out v)) { Traer(v); return; } // se abrió mientras se cargaba
+            v = new VentanaNota(item);
+            v.Closed += (_, _) => ventanasNota.Remove(id);
+            ventanasNota[id] = v;
+        }
+        Traer(v);
+
+        static void Traer(Window w)
+        {
+            w.Show();
+            if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+            w.Activate();
+        }
+    }
 
     public void MostrarVentana(string? ruta = null)
     {
@@ -142,6 +170,7 @@ public partial class App : Application
         Saliendo = true;
         bandeja?.Dispose();
         isla?.Close();
+        foreach (var v in ventanasNota.Values.ToList()) v.Close();
         ventana?.Close();
         Shutdown();
     }

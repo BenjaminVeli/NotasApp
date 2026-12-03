@@ -1,4 +1,4 @@
-namespace NotasApp.Services;
+﻿namespace NotasApp.Services;
 
 /// <summary>Atajos que la página actual interpreta (MainLayout los recibe de JS y los reenvía).</summary>
 public static class Atajo
@@ -13,6 +13,7 @@ public static class Atajo
     public const string Abajo = "abajo";            // ↓
     public const string Arriba = "arriba";          // ↑
     public const string Abrir = "abrir";            // Enter
+    public const string Flotante = "flotante";      // Ctrl+Shift+Enter
     public const string Escape = "escape";          // Esc
 }
 
